@@ -2,7 +2,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local player = Players.LocalPlayer
-local EquipStyleTest = ReplicatedStorage:WaitForChild("EquipStyleTest")
 
 local STYLE_CATEGORIES = {
 	{
@@ -32,13 +31,17 @@ local STYLE_CATEGORIES = {
 	},
 }
 
--- Create ScreenGui
+-- Remove old GUI if re-executed
+local existing = player:WaitForChild("PlayerGui"):FindFirstChild("StyleTesterGui")
+if existing then
+	existing:Destroy()
+end
+
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "StyleTesterGui"
 screenGui.ResetOnSpawn = false
 screenGui.Parent = player:WaitForChild("PlayerGui")
 
--- Open/Close Button
 local toggleBtn = Instance.new("TextButton")
 toggleBtn.Size = UDim2.new(0, 120, 0, 36)
 toggleBtn.Position = UDim2.new(0, 15, 0, 15)
@@ -53,7 +56,6 @@ local toggleCorner = Instance.new("UICorner")
 toggleCorner.CornerRadius = UDim.new(0, 6)
 toggleCorner.Parent = toggleBtn
 
--- Main Window
 local mainFrame = Instance.new("Frame")
 mainFrame.Size = UDim2.new(0, 240, 0, 380)
 mainFrame.Position = UDim2.new(0, 15, 0, 60)
@@ -66,22 +68,21 @@ frameCorner.CornerRadius = UDim.new(0, 8)
 frameCorner.Parent = mainFrame
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, 0, 0, 38)
+title.Size = UDim2.new(1, 0, 0, 36)
 title.BackgroundColor3 = Color3.fromRGB(35, 35, 42)
 title.TextColor3 = Color3.fromRGB(255, 255, 255)
 title.Font = Enum.Font.GothamBold
 title.TextSize = 14
-title.Text = "Click a Style to Equip"
+title.Text = "Select Style"
 title.Parent = mainFrame
 
 local titleCorner = Instance.new("UICorner")
 titleCorner.CornerRadius = UDim.new(0, 8)
 titleCorner.Parent = title
 
--- Scrolling Container
 local scrollFrame = Instance.new("ScrollingFrame")
 scrollFrame.Size = UDim2.new(1, -12, 1, -48)
-scrollFrame.Position = UDim2.new(0, 6, 0, 44)
+scrollFrame.Position = UDim2.new(0, 6, 0, 42)
 scrollFrame.BackgroundTransparency = 1
 scrollFrame.ScrollBarThickness = 5
 scrollFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -94,8 +95,6 @@ listLayout.SortOrder = Enum.SortOrder.LayoutOrder
 listLayout.Parent = scrollFrame
 
 local order = 0
-local activeButton = nil
-
 for _, category in ipairs(STYLE_CATEGORIES) do
 	order += 1
 
@@ -134,18 +133,14 @@ for _, category in ipairs(STYLE_CATEGORIES) do
 		accent.Parent = btn
 
 		btn.MouseButton1Click:Connect(function()
-			-- Tell the server to give and equip this style
-			EquipStyleTest:FireServer(styleName)
-
-			-- Highlight the active button
-			if activeButton then
-				activeButton.BackgroundColor3 = Color3.fromRGB(38, 38, 46)
-			end
-			btn.BackgroundColor3 = Color3.fromRGB(60, 65, 80)
-			activeButton = btn
-
-			title.Text = "Active: " .. styleName
+			title.Text = "Selected: " .. styleName
 			title.TextColor3 = category.Color
+
+			-- Looks for an existing RemoteEvent in ReplicatedStorage if your game has one
+			local remote = ReplicatedStorage:FindFirstChild("EquipStyleTest")
+			if remote and remote:IsA("RemoteEvent") then
+				remote:FireServer(styleName)
+			end
 		end)
 	end
 end
